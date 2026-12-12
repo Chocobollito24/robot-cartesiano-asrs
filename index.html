@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ASRS TT - Simulación</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #2c3e50; color: #ecf0f1; margin: 0; display: flex; height: 100vh; }
+        
+        /* Panel Izquierdo: Controles */
+        .panel-izq { flex: 1; padding: 30px; display: flex; flex-direction: column; align-items: center; border-right: 2px solid #34495e; }
+        .panel-der { flex: 1; padding: 30px; display: flex; flex-direction: column; background-color: #1a252f; }
+        
+        h2 { color: #3498db; text-align: center; }
+        
+        button { padding: 12px 20px; margin: 5px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 16px; transition: 0.3s; }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-connect { background-color: #3498db; color: white; width: 100%; max-width: 300px; }
+        .btn-save { background-color: #2ecc71; color: white; flex: 1; }
+        .btn-remove { background-color: #e74c3c; color: white; flex: 1; }
+        .btn-clear { background-color: #f1c40f; color: #2c3e50; width: 100%; margin-top: 20px; font-size: 14px;}
+        
+        .input-group { width: 100%; max-width: 300px; margin-bottom: 15px; }
+        input { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #bdc3c7; box-sizing: border-box; margin-bottom: 10px; font-size: 16px;}
+        
+        /* Matriz 3x3 */
+        .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; max-width: 300px; margin-top: 20px; }
+        .box { border: 2px solid #3498db; padding: 20px 5px; background: #34495e; border-radius: 8px; font-size: 12px; text-align: center; word-wrap: break-word; min-height: 30px;}
+        
+        /* Consola de Estado (Banner) */
+        .console { background-color: #000; color: #00ff00; font-family: monospace; padding: 15px; border-radius: 8px; flex: 1; overflow-y: auto; font-size: 14px; border: 1px solid #2ecc71; box-shadow: inset 0 0 10px rgba(0,255,0,0.2); }
+        .log-entry { margin-bottom: 5px; border-bottom: 1px solid #222; padding-bottom: 3px;}
+        .log-time { color: #888; margin-right: 10px; }
+        .log-error { color: #e74c3c; }
+        .log-success { color: #2ecc71; font-weight: bold; }
+        .log-info { color: #3498db; }
+    </style>
+</head>
+<body>
+    <!-- Panel Izquierdo -->
+    <div class="panel-izq">
+        <h2>Control ASRS</h2>
+        <button id="connectBtn" class="btn-connect">Conectar por Bluetooth</button>
+
+        <div id="controls" style="display:none; width: 100%; max-width: 300px; margin-top: 20px;">
+            <div class="input-group">
+                <label style="font-size:14px; margin-bottom:5px; display:block;">Número de Serie:</label>
+                <input type="text" id="serialInput" placeholder="Ej. WD-12345">
+                
+                <label style="font-size:14px; margin-bottom:5px; display:block;">Peso Simulado (g):</label>
+                <input type="number" id="weightInput" placeholder="100 a 600" min="0">
+            </div>
+            
+            <div style="display:flex; gap:10px;">
+                <button id="btnGuardar" class="btn-save">Guardar</button>
+                <button id="btnRetirar" class="btn-remove">Retirar</button>
+            </div>
+            
+            <button id="btnLimpiar" class="btn-clear">Vaciar Almacén</button>
+
+            <h3 style="text-align:center; margin-top:30px; margin-bottom:10px;">Matriz 3x3</h3>
+            <div class="grid" id="matriz"></div>
+        </div>
+    </div>
+
+    <!-- Panel Derecho: Status en tiempo real -->
+    <div class="panel-der">
+        <h2>Estado del Sistema</h2>
+        <div class="console" id="logConsole">
+            <div class="log-entry"><span class="log-time">[Sistema]</span> Esperando conexión Bluetooth...</div>
+        </div>
+    </div>
+
+    <script>
+        let device, rxCharacteristic, txCharacteristic;
+        let discos = ["","","","","","","","",""];
+
+        function dibujarMatriz() {
+            const grid = document.getElementById('matriz');
+            grid.innerHTML = '';
+            for(let i = 0; i < 9; i++) {
+                let div = document.createElement('div');
+                div.className = 'box';
+                div.innerText = discos[i] === "" ? "---" : discos[i];
+                grid.appendChild(div);
+            }
+        }
+        dibujarMatriz();
+
+        function addLog(msg, type = 'info') {
+            const consoleDiv = document.getElementById('logConsole');
+            const time = new Date().toLocaleTimeString();
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            
+            let colorClass = 'log-info';
+            if(type === 'error') colorClass = 'log-error';
+            if(type === 'success') colorClass = 'log-success';
+            
+            entry.innerHTML = `<span class="log-time">[${time}]</span> <span class="${colorClass}">${msg}</span>`;
+            consoleDiv.appendChild(entry);
+            consoleDiv.scrollTop = consoleDiv.scrollHeight; // Autoscroll
+        }
+
+        document.getElementById('connectBtn').addEventListener('click', async () => {
+            try {
+                device = await navigator.bluetooth.requestDevice({
+                    filters: [{ namePrefix: 'ASRS' }, { name: 'Arduino' }], // Acepta ambos nombres
+                    optionalServices: ['19b10000-e8f2-537e-4f6c-d104768a1214']
+                });
+                
+                const server = await device.gatt.connect();
+                const service = await server.getPrimaryService('19b10000-e8f2-537e-4f6c-d104768a1214');
+                
+                rxCharacteristic = await service.getCharacteristic('19b10001-e8f2-537e-4f6c-d104768a1214');
+                txCharacteristic = await service.getCharacteristic('19b10002-e8f2-537e-4f6c-d104768a1214');
+
+                await txCharacteristic.startNotifications();
+                txCharacteristic.addEventListener('characteristicvaluechanged', handleNotifications);
+
+                document.getElementById('connectBtn').innerText = "Conectado!";
+                document.getElementById('connectBtn').style.backgroundColor = "#555";
+                document.getElementById('connectBtn').disabled = true;
+                document.getElementById('controls').style.display = "block";
+                
+                addLog("Dispositivo conectado con éxito.", "success");
+                enviarComando("status");
+
+            } catch (error) {
+                addLog("Error al conectar: " + error, "error");
+            }
+        });
+
+        function handleNotifications(event) {
+            const value = event.target.value;
+            const decoder = new TextDecoder('utf-8');
+            const mensaje = decoder.decode(value);
+            
+            if (mensaje.startsWith("STATUS:")) {
+                let lista = mensaje.substring(7).split(',');
+                for(let i=0; i<9; i++) { discos[i] = lista[i] || ""; }
+                dibujarMatriz();
+                addLog("Matriz sincronizada.", "info");
+            } 
+            else if (mensaje.startsWith("LOG:")) {
+                // Imprime los mensajes de los motores en el banner
+                addLog(mensaje.substring(4), "info");
+            } 
+            else if (mensaje.startsWith("EXITO:")) {
+                addLog(mensaje.substring(6), "success");
+                setTimeout(() => enviarComando("status"), 500); 
+            }
+            else if (mensaje.startsWith("ERROR:") || mensaje.startsWith("AVISO:")) {
+                addLog(mensaje.substring(mensaje.indexOf(':') + 1), "error");
+            }
+        }
+
+        async function enviarComando(texto) {
+            if (!rxCharacteristic) return;
+            const encoder = new TextEncoder();
+            await rxCharacteristic.writeValue(encoder.encode(texto));
+        }
+
+        document.getElementById('btnGuardar').addEventListener('click', () => {
+            let serial = document.getElementById('serialInput').value.trim();
+            let peso = document.getElementById('weightInput').value;
+            
+            if(!serial) { addLog("Ingresa un número de serie.", "error"); return; }
+            if(!peso) { addLog("Ingresa un peso simulado.", "error"); return; }
+            
+            addLog(`Enviando solicitud de guardado: ${serial} (${peso}g)`, "info");
+            enviarComando(`guardar:${serial}:${peso}`);
+        });
+
+        document.getElementById('btnRetirar').addEventListener('click', () => {
+            let serial = document.getElementById('serialInput').value.trim();
+            if(!serial) { addLog("Ingresa un número de serie.", "error"); return; }
+            
+            addLog(`Solicitando retiro del disco: ${serial}`, "info");
+            enviarComando(`retirar:${serial}`);
+        });
+
+        document.getElementById('btnLimpiar').addEventListener('click', () => {
+            if(confirm("¿Borrar toda la memoria?")) {
+                enviarComando("limpiar");
+            }
+        });
+    </script>
+</body>
+</html>
