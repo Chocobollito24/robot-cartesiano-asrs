@@ -1,295 +1,305 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ASRS TT - Control Total</title>
-    <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #2c3e50; color: #ecf0f1; margin: 0; display: flex; height: 100vh; }
-        
-        /* Pantalla de Selección */
-        #screen-selection { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: 100vh; text-align: center; }
-        .card-select { background: #34495e; padding: 40px; border-radius: 15px; box-shadow: 0 10px 20px rgba(0,0,0,0.5); max-width: 400px;}
-        .btn-select { padding: 15px 30px; margin: 10px; border: none; border-radius: 8px; cursor: pointer; font-size: 18px; font-weight: bold; width: 100%; transition: 0.3s; }
-        .btn-wifi { background: #3498db; color: white; }
-        .btn-ble { background: #2ecc71; color: white; }
-        .btn-select:hover { opacity: 0.8; transform: scale(1.02); }
-        
-        /* Pantalla Principal */
-        #screen-main { display: none; width: 100%; height: 100vh; }
-        .panel-izq { flex: 1; padding: 30px; display: flex; flex-direction: column; align-items: center; border-right: 2px solid #34495e; }
-        .panel-der { flex: 1; padding: 30px; display: flex; flex-direction: column; background-color: #1a252f; }
-        
-        h2 { color: #3498db; text-align: center; }
-        .badge { padding: 5px 10px; border-radius: 15px; font-size: 12px; font-weight: bold; margin-bottom: 20px; display: inline-block;}
-        .badge-wifi { background: #3498db; color: white; }
-        .badge-ble { background: #2ecc71; color: white; }
-        
-        button.action-btn { padding: 12px 20px; margin: 5px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 16px; }
-        .btn-save { background-color: #2ecc71; color: white; flex: 1; }
-        .btn-remove { background-color: #e74c3c; color: white; flex: 1; }
-        .btn-clear { background-color: #f1c40f; color: #2c3e50; width: 100%; margin-top: 20px; font-size: 14px;}
-        
-        .input-group { width: 100%; max-width: 300px; margin-bottom: 15px; }
-        input { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #bdc3c7; box-sizing: border-box; margin-bottom: 10px; font-size: 16px;}
-        
-        .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; max-width: 300px; margin-top: 20px; }
-        .box { border: 2px solid #3498db; padding: 20px 5px; background: #34495e; border-radius: 8px; font-size: 12px; text-align: center; word-wrap: break-word; min-height: 30px;}
-        
-        .console { background-color: #000; color: #00ff00; font-family: monospace; padding: 15px; border-radius: 8px; flex: 1; overflow-y: auto; font-size: 14px; border: 1px solid #2ecc71; box-shadow: inset 0 0 10px rgba(0,255,0,0.2); }
-        .log-entry { margin-bottom: 5px; border-bottom: 1px solid #222; padding-bottom: 3px;}
-        .log-time { color: #888; margin-right: 10px; }
-        .log-error { color: #e74c3c; }
-        .log-success { color: #2ecc71; font-weight: bold; }
-        .log-info { color: #3498db; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ASRS TT - NEMA23 + TB6600</title>
+<style>
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #1e272e; color: #f1f2f6; margin: 0; display: flex; height: 100vh; }
+  #screen-selection { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: 100vh; text-align: center; }
+  .card-select { background: #2f3640; padding: 40px; border-radius: 15px; box-shadow: 0 10px 20px rgba(0,0,0,0.5); max-width: 420px; }
+  .btn-select { padding: 15px 30px; margin: 10px; border: none; border-radius: 8px; cursor: pointer; font-size: 18px; font-weight: bold; width: 100%; }
+  .btn-wifi { background: #3498db; color: white; }
+  .btn-ble { background: #2ecc71; color: white; }
+  #screen-main { display: none; width: 100%; height: 100vh; }
+  .panel-izq { flex: 1.1; padding: 25px; display: flex; flex-direction: column; align-items: center; border-right: 2px solid #2f3640; overflow-y: auto; }
+  .panel-der { flex: 1; padding: 25px; display: flex; flex-direction: column; background: #141b1f; }
+  h2 { color: #00a8ff; text-align: center; margin: 5px 0 15px; }
+  .badge { padding: 5px 12px; border-radius: 15px; font-size: 12px; font-weight: bold; margin-bottom: 12px; display: inline-block; }
+  .badge-wifi { background: #3498db; color: white; }
+  .badge-ble { background: #2ecc71; color: #111; }
+  .input-group { width: 100%; max-width: 320px; margin-bottom: 10px; }
+  label { font-size: 13px; display: block; margin-bottom: 4px; color: #dcdde1; }
+  input[type="text"], input[type="number"] { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #718093; box-sizing: border-box; margin-bottom: 8px; font-size: 15px; }
+  button.action-btn { padding: 11px 15px; margin: 3px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 14px; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-save { background: #2ecc71; color: #111; flex: 1; }
+  .btn-remove { background: #e84118; color: white; flex: 1; }
+  .btn-clear { background: #fbc531; color: #111; width: 100%; margin-top: 8px; font-size: 13px; }
+  .btn-cancel { background: #e84118; color: white; width: 100%; margin-top: 10px; font-size: 15px; border: 2px solid #fff; }
+  .weight-box { background: #2f3640; padding: 12px; border-radius: 8px; width: 100%; max-width: 320px; margin-top: 10px; border: 1px solid #57606f; }
+  .weight-box.active { border: 2px solid #00a8ff; box-shadow: 0 0 10px rgba(0,168,255,0.5); }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; max-width: 300px; margin-top: 12px; }
+  .box { border: 2px solid #3498db; padding: 16px 4px; background: #2f3640; border-radius: 8px; font-size: 11px; text-align: center; word-wrap: break-word; min-height: 26px; }
+  .box.active-cell { border-color: #fbc531; background: #3d4450; }
+  .status-bar { background: #2f3640; padding: 12px; border-radius: 8px; margin-bottom: 12px; text-align: center; border-left: 5px solid #00a8ff; }
+  .status-state { font-size: 16px; font-weight: bold; color: #fbc531; }
+  .status-timer { font-size: 13px; color: #7bed9f; margin-top: 4px; }
+  .console { background: #000; color: #00ff00; font-family: monospace; padding: 12px; border-radius: 8px; flex: 1; overflow-y: auto; font-size: 13px; border: 1px solid #2ecc71; }
+  .log-entry { margin-bottom: 4px; border-bottom: 1px solid #1e272e; padding-bottom: 2px; }
+  .log-time { color: #7f8fa6; margin-right: 6px; }
+</style>
 </head>
 <body>
 
-    <!-- PANTALLA 1: SELECCIÓN DE MODO -->
-    <div id="screen-selection">
-        <div class="card-select">
-            <h1>ASRS Control</h1>
-            <p>Selecciona el método de conexión. Asegúrate de que el Arduino muestre la letra correcta en su matriz.</p>
-            <button id="btnGoWifi" class="btn-select btn-wifi">Conectar por Wi-Fi (AP)</button>
-            <button id="btnGoBle" class="btn-select btn-ble">Conectar por Bluetooth</button>
-            <p id="select-status" style="color: #e74c3c; margin-top: 15px;"></p>
-        </div>
+<div id="screen-selection">
+  <div class="card-select">
+    <h1>ASRS Control</h1>
+    <p>Reinicia el Arduino con el botón Reset hasta ver la letra <b>W</b> (Wi-Fi) o <b>B</b> (BLE) en su matriz.</p>
+    <button id="btnGoWifi" class="btn-select btn-wifi">Conectar por Wi-Fi (AP)</button>
+    <button id="btnGoBle" class="btn-select btn-ble">Conectar por Bluetooth (BLE)</button>
+    <p id="select-status" style="color:#e84118; margin-top:12px;"></p>
+  </div>
+</div>
+
+<div id="screen-main">
+  <div class="panel-izq">
+    <h2>Control ASRS (NEMA23)</h2>
+    <div id="connectionBadge" class="badge">Desconectado</div>
+
+    <div class="input-group">
+      <label>Número de Serie del Disco:</label>
+      <input type="text" id="serialInput" placeholder="Ej. WD-12345" maxlength="40">
     </div>
 
-    <!-- PANTALLA 2: INTERFAZ PRINCIPAL (Oculta al inicio) -->
-    <div id="screen-main">
-        <div class="panel-izq">
-            <h2>Control ASRS</h2>
-            <div id="connectionBadge" class="badge">Desconectado</div>
-
-            <div style="width: 100%; max-width: 300px;">
-                <div class="input-group">
-                    <label style="font-size:14px; margin-bottom:5px; display:block;">Número de Serie:</label>
-                    <input type="text" id="serialInput" placeholder="Ej. WD-12345">
-                    
-                    <label style="font-size:14px; margin-bottom:5px; display:block;">Peso Simulado (g):</label>
-                    <input type="number" id="weightInput" placeholder="100 a 600" min="0">
-                </div>
-                
-                <div style="display:flex; gap:10px;">
-                    <button id="btnGuardar" class="action-btn btn-save">Guardar</button>
-                    <button id="btnRetirar" class="action-btn btn-remove">Retirar</button>
-                </div>
-                
-                <button id="btnLimpiar" class="action-btn btn-clear">Vaciar Almacén</button>
-
-                <h3 style="text-align:center; margin-top:30px; margin-bottom:10px;">Matriz 3x3</h3>
-                <div class="grid" id="matriz"></div>
-            </div>
-        </div>
-
-        <div class="panel-der">
-            <h2>Estado del Sistema</h2>
-            <div class="console" id="logConsole">
-                <div class="log-entry"><span class="log-time">[Sistema]</span> Esperando conexión...</div>
-            </div>
-        </div>
+    <div style="display:flex; gap:8px; width:100%; max-width:320px;">
+      <button id="btnGuardar" class="action-btn btn-save">Guardar Disco</button>
+      <button id="btnRetirar" class="action-btn btn-remove">Retirar Disco</button>
     </div>
 
-    <script>
-        let connectionType = 'none'; // 'wifi' o 'ble'
-        let discos = ["","","","","","","","",""];
-        
-        // Variables BLE
-        let device, rxCharacteristic, txCharacteristic;
-        
-        // URL del Arduino en modo AP
-        const WIFI_URL = 'http://192.168.4.1'; 
+    <div id="weightBox" class="weight-box">
+      <label>Simulador HX711 - Peso Neto del Disco (g):</label>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <input type="number" id="weightInput" value="0" min="0" max="1000" style="margin-bottom:0;">
+        <button id="btnWeight" class="action-btn" style="background:#00a8ff;color:#fff;margin:0;">Aplicar</button>
+      </div>
+      <div style="display:flex; gap:5px; margin-top:8px;">
+        <button class="action-btn" style="background:#718093;color:#fff;flex:1;font-size:11px;" onclick="setWeight(0)">0g (Vacía)</button>
+        <button class="action-btn" style="background:#44bd32;color:#fff;flex:1;font-size:11px;" onclick="setWeight(450)">450g (Válido)</button>
+        <button class="action-btn" style="background:#e84118;color:#fff;flex:1;font-size:11px;" onclick="setWeight(700)">700g (Pesado)</button>
+      </div>
+      <p style="font-size:11px; color:#aaa; margin:6px 0 0;">Tara caja configurada: 100g (no se suma al campo neto).</p>
+    </div>
 
-        // --- ELEMENTOS DEL DOM ---
-        const screenSelect = document.getElementById('screen-selection');
-        const screenMain = document.getElementById('screen-main');
-        const logConsole = document.getElementById('logConsole');
-        const selectStatus = document.getElementById('select-status');
-        const connectionBadge = document.getElementById('connectionBadge');
+    <button id="btnCancel" class="action-btn btn-cancel" disabled>CANCELAR / ROLLBACK SEGURO</button>
+    <button id="btnLimpiar" class="action-btn btn-clear">Vaciar EEPROM (solo en IDLE)</button>
 
-        function dibujarMatriz() {
-            const grid = document.getElementById('matriz');
-            grid.innerHTML = '';
-            for(let i = 0; i < 9; i++) {
-                let div = document.createElement('div');
-                div.className = 'box';
-                div.innerText = discos[i] === "" ? "---" : discos[i];
-                grid.appendChild(div);
-            }
-        }
+    <h3 style="margin-top:15px; margin-bottom:5px;">Matriz 3x3</h3>
+    <div class="grid" id="matriz"></div>
+  </div>
 
-        function addLog(msg, type = 'info') {
-            const time = new Date().toLocaleTimeString();
-            const entry = document.createElement('div');
-            entry.className = 'log-entry';
-            let colorClass = 'log-info';
-            if(type === 'error') colorClass = 'log-error';
-            if(type === 'success') colorClass = 'log-success';
-            entry.innerHTML = `<span class="log-time">[${time}]</span> <span class="${colorClass}">${msg}</span>`;
-            logConsole.appendChild(entry);
-            logConsole.scrollTop = logConsole.scrollHeight;
-        }
+  <div class="panel-der">
+    <h2>Estado en Tiempo Real</h2>
+    <div class="status-bar">
+      <div id="stateLabel" class="status-state">IDLE</div>
+      <div id="timerLabel" class="status-timer"></div>
+    </div>
+    <div class="console" id="logConsole">
+      <div class="log-entry"><span class="log-time">[Sistema]</span> Esperando conexión...</div>
+    </div>
+  </div>
+</div>
 
-        // --- LÓGICA DE SELECCIÓN DE MODO ---
-        document.getElementById('btnGoWifi').addEventListener('click', async () => {
-            selectStatus.innerText = "Verificando conexión Wi-Fi...";
-            try {
-                // Hacemos un ping rápido para ver si el Arduino responde
-                const response = await fetch(`${WIFI_URL}/?status`, { method: 'GET' });
-                const data = await response.text();
-                
-                if(data.includes("STATUS:")) {
-                    connectionType = 'wifi';
-                    iniciarInterfaz('wifi');
-                } else {
-                    throw new Error("Respuesta inválida");
-                }
-            } catch (error) {
-                selectStatus.innerText = "Error: Asegúrate de estar conectado a la red 'ASRS_Robot' y que el Arduino esté en modo W.";
-            }
-        });
+<script>
+let connectionType = 'none';
+let device, rxChar, txChar;
+const WIFI_URL = 'http://192.168.4.1';
 
-        document.getElementById('btnGoBle').addEventListener('click', async () => {
-            selectStatus.innerText = "Buscando dispositivos Bluetooth...";
-            try {
-                device = await navigator.bluetooth.requestDevice({
-                    filters: [{ namePrefix: 'ASRS' }, { name: 'Arduino' }],
-                    optionalServices: ['19b10000-e8f2-537e-4f6c-d104768a1214']
-                });
-                
-                const server = await device.gatt.connect();
-                const service = await server.getPrimaryService('19b10000-e8f2-537e-4f6c-d104768a1214');
-                rxCharacteristic = await service.getCharacteristic('19b10001-e8f2-537e-4f6c-d104768a1214');
-                txCharacteristic = await service.getCharacteristic('19b10002-e8f2-537e-4f6c-d104768a1214');
+let discos = ["","","","","","","","",""];
+let lastEventId = 0;
+let currentState = "IDLE";
+let busy = false;
+let confirmed = false;
+let pollTimer = null;
 
-                await txCharacteristic.startNotifications();
-                txCharacteristic.addEventListener('characteristicvaluechanged', handleBleNotifications);
+const screenSelect = document.getElementById('screen-selection');
+const screenMain = document.getElementById('screen-main');
+const logConsole = document.getElementById('logConsole');
+const selectStatus = document.getElementById('select-status');
 
-                connectionType = 'ble';
-                iniciarInterfaz('ble');
-            } catch (error) {
-                selectStatus.innerText = "Error al conectar Bluetooth: " + error.message;
-            }
-        });
+function addLog(msg) {
+  const time = new Date().toLocaleTimeString();
+  const div = document.createElement('div');
+  div.className = 'log-entry';
+  div.innerHTML = `<span class="log-time">[${time}]</span> ${msg}`;
+  logConsole.appendChild(div);
+  logConsole.scrollTop = logConsole.scrollHeight;
+}
 
-        // --- INICIAR INTERFAZ ---
-        function iniciarInterfaz(modo) {
-            screenSelect.style.display = 'none';
-            screenMain.style.display = 'flex';
-            
-            if(modo === 'wifi') {
-                connectionBadge.innerText = "Conectado por Wi-Fi (AP)";
-                connectionBadge.className = "badge badge-wifi";
-                addLog("Conectado exitosamente vía Wi-Fi.", "success");
-                enviarComando("status"); // Pide el estado actual
-            } else {
-                connectionBadge.innerText = "Conectado por Bluetooth";
-                connectionBadge.className = "badge badge-ble";
-                addLog("Conectado exitosamente vía Bluetooth.", "success");
-                enviarComando("status");
-            }
-            dibujarMatriz();
-        }
+function dibujarMatriz(activePos = -1) {
+  const grid = document.getElementById('matriz');
+  grid.innerHTML = '';
+  for (let i = 0; i < 9; i++) {
+    const d = document.createElement('div');
+    d.className = 'box' + (i === activePos ? ' active-cell' : '');
+    d.innerText = discos[i] ? discos[i] : "---";
+    grid.appendChild(d);
+  }
+}
 
-        // --- COMUNICACIÓN UNIFICADA ---
-        async function enviarComando(comando) {
-            if (connectionType === 'ble') {
-                if (!rxCharacteristic) return;
-                const encoder = new TextEncoder();
-                await rxCharacteristic.writeValue(encoder.encode(comando));
-            } 
-            else if (connectionType === 'wifi') {
-                // Desarmamos el comando (ej. "guardar:WD-1:450") para armar la URL HTTP
-                let url = WIFI_URL + "/?";
-                if (comando === "status") url += "status";
-                else if (comando === "limpiar") url += "accion=limpiar";
-                else {
-                    let parts = comando.split(':');
-                    url += "accion=" + parts[0] + "&serial=" + parts[1];
-                    if (parts.length > 2) url += "&peso=" + parts[2];
-                }
+function setWeight(val) {
+  document.getElementById('weightInput').value = val;
+  enviarComando("peso:" + val);
+}
 
-                try {
-                    const response = await fetch(url);
-                    const text = await response.text();
-                    procesarRespuesta(text, true); // true significa que viene de Wi-Fi (respuesta directa)
-                } catch (e) {
-                    addLog("Error de red Wi-Fi. ¿Estás conectado al AP?", "error");
-                }
-            }
-        }
+document.getElementById('btnWeight').addEventListener('click', () => {
+  const val = document.getElementById('weightInput').value;
+  enviarComando("peso:" + val);
+});
 
-        // --- RECIBIR DATOS BLUETOOTH ---
-        function handleBleNotifications(event) {
-            const decoder = new TextDecoder('utf-8');
-            const mensaje = decoder.decode(event.target.value);
-            procesarRespuesta(mensaje, false); // false significa que viene de BLE (pueden ser logs paso a paso)
-        }
+document.getElementById('weightInput').addEventListener('change', () => {
+  const val = document.getElementById('weightInput').value;
+  enviarComando("peso:" + val);
+});
 
-        // --- PROCESAR RESPUESTAS (Tanto de Wi-Fi como de BLE) ---
-        function procesarRespuesta(mensaje, esWiFi) {
-            if (mensaje.startsWith("STATUS:")) {
-                let lista = mensaje.substring(7).split(',');
-                for(let i=0; i<9; i++) { discos[i] = lista[i] || ""; }
-                dibujarMatriz();
-            } 
-            else if (mensaje.startsWith("LOG:")) {
-                addLog(mensaje.substring(4), "info");
-            } 
-            else if (mensaje.startsWith("EXITO:")) {
-                addLog(mensaje.substring(6), "success");
-                // Refrescar matriz
-                enviarComando("status");
-            }
-            else if (mensaje.startsWith("ERROR:") || mensaje.startsWith("AVISO:")) {
-                addLog(mensaje.substring(mensaje.indexOf(':') + 1), "error");
-            }
-        }
+// --- CONEXIÓN WIFI ---
+document.getElementById('btnGoWifi').addEventListener('click', async () => {
+  selectStatus.innerText = "Verificando Wi-Fi AP...";
+  try {
+    const resp = await fetch(`${WIFI_URL}/?cmd=status`);
+    const txt = await resp.text();
+    if (txt.startsWith("STATUS|")) {
+      connectionType = 'wifi';
+      iniciarUI('wifi');
+      procesarStatus(txt);
+    } else throw new Error();
+  } catch (e) {
+    selectStatus.innerText = "Error: conéctate a la red ASRS_Robot y pon el Arduino en modo W.";
+  }
+});
 
-        // --- EVENTOS DE BOTONES ---
-        document.getElementById('btnGuardar').addEventListener('click', () => {
-            let serial = document.getElementById('serialInput').value.trim();
-            let peso = document.getElementById('weightInput').value;
-            
-            if(!serial) { addLog("Ingresa un número de serie.", "error"); return; }
-            if(!peso) { addLog("Ingresa un peso simulado.", "error"); return; }
-            
-            addLog(`Enviando solicitud: ${serial} (${peso}g)`, "info");
-            
-            // Simulamos los logs de los motores en la interfaz si estamos en Wi-Fi
-            if(connectionType === 'wifi') {
-                addLog("Simulando secuencia de motores...", "info");
-                setTimeout(() => addLog("Moviendo motor X...", "info"), 500);
-                setTimeout(() => addLog("Moviendo motor Y...", "info"), 1000);
-                setTimeout(() => addLog("Moviendo motor Z...", "info"), 1500);
-                setTimeout(() => addLog("Accionando Gripper...", "info"), 2000);
-            }
-            
-            enviarComando(`guardar:${serial}:${peso}`);
-        });
+// --- CONEXIÓN BLE ---
+document.getElementById('btnGoBle').addEventListener('click', async () => {
+  selectStatus.innerText = "Buscando BLE...";
+  try {
+    device = await navigator.bluetooth.requestDevice({
+      filters: [{ namePrefix: 'ASRS' }, { name: 'Arduino' }],
+      optionalServices: ['19b10000-e8f2-537e-4f6c-d104768a1214']
+    });
+    const server = await device.gatt.connect();
+    const service = await server.getPrimaryService('19b10000-e8f2-537e-4f6c-d104768a1214');
+    rxChar = await service.getCharacteristic('19b10001-e8f2-537e-4f6c-d104768a1214');
+    txChar = await service.getCharacteristic('19b10002-e8f2-537e-4f6c-d104768a1214');
+    await txChar.startNotifications();
+    txChar.addEventListener('characteristicvaluechanged', ev => {
+      const txt = new TextDecoder().decode(ev.target.value);
+      procesarStatus(txt);
+    });
+    connectionType = 'ble';
+    iniciarUI('ble');
+    enviarComando("status");
+  } catch (e) {
+    selectStatus.innerText = "Error BLE: " + e.message;
+  }
+});
 
-        document.getElementById('btnRetirar').addEventListener('click', () => {
-            let serial = document.getElementById('serialInput').value.trim();
-            if(!serial) { addLog("Ingresa un número de serie.", "error"); return; }
-            
-            addLog(`Solicitando retiro: ${serial}`, "info");
-            
-            if(connectionType === 'wifi') {
-                addLog("Simulando secuencia de motores...", "info");
-                setTimeout(() => addLog("Moviendo a posición de retiro...", "info"), 500);
-                setTimeout(() => addLog("Accionando Gripper...", "info"), 1500);
-            }
-            
-            enviarComando(`retirar:${serial}`);
-        });
+function iniciarUI(modo) {
+  screenSelect.style.display = 'none';
+  screenMain.style.display = 'flex';
+  const badge = document.getElementById('connectionBadge');
+  if (modo === 'wifi') {
+    badge.innerText = "Wi-Fi AP (192.168.4.1)";
+    badge.className = "badge badge-wifi";
+    addLog("Conectado por Wi-Fi AP.");
+  } else {
+    badge.innerText = "Bluetooth BLE";
+    badge.className = "badge badge-ble";
+    addLog("Conectado por Bluetooth BLE.");
+  }
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(() => enviarComando("status"), 400);
+}
 
-        document.getElementById('btnLimpiar').addEventListener('click', () => {
-            if(confirm("¿Borrar toda la memoria?")) {
-                enviarComando("limpiar");
-            }
-        });
-    </script>
+async function enviarComando(cmd) {
+  if (connectionType === 'ble') {
+    if (!rxChar) return;
+    try {
+      const enc = new TextEncoder();
+      await rxChar.writeValue(enc.encode(cmd));
+    } catch (e) {}
+  } else if (connectionType === 'wifi') {
+    try {
+      let url = `${WIFI_URL}/?cmd=`;
+      if (cmd === "status") url += "status";
+      else if (cmd === "cancelar") url += "cancelar";
+      else if (cmd === "limpiar") url += "limpiar";
+      else if (cmd.startsWith("peso:")) url += "peso&valor=" + cmd.split(":")[1];
+      else if (cmd.startsWith("guardar:")) url += "guardar&serial=" + encodeURIComponent(cmd.split(":")[1]);
+      else if (cmd.startsWith("retirar:")) url += "retirar&serial=" + encodeURIComponent(cmd.split(":")[1]);
+      const resp = await fetch(url);
+      const txt = await resp.text();
+      procesarStatus(txt);
+    } catch (e) {}
+  }
+}
+
+function procesarStatus(txt) {
+  if (!txt || !txt.startsWith("STATUS|")) return;
+  const parts = txt.split("|");
+  if (parts.length < 10) return;
+
+  const estado = parts[1];
+  const serialTrab = parts[2];
+  const pos = parseInt(parts[3]);
+  const peso = parts[4];
+  const timer = parseInt(parts[5]);
+  const evId = parseInt(parts[6]);
+  const confirmado = parts[7] === "1";
+  const msg = parts[8];
+  const matrizStr = parts[9];
+
+  if (matrizStr !== undefined) {
+    discos = matrizStr.split(",");
+    dibujarMatriz((estado !== "IDLE" && pos >= 0) ? pos : -1);
+  }
+
+  if (evId !== lastEventId) {
+    lastEventId = evId;
+    if (msg) addLog(msg);
+  }
+
+  currentState = estado;
+  confirmed = confirmado;
+  busy = (estado !== "IDLE");
+
+  document.getElementById('stateLabel').innerText = estado;
+  if (estado === "ESPERANDO_INTERCAMBIO") {
+    document.getElementById('weightBox').classList.add('active');
+    if (timer > 0)
+      document.getElementById('timerLabel').innerText = confirmado ? "" : `Auto-confirmación/Timeout: ${timer} s`;
+  } else {
+    document.getElementById('weightBox').classList.remove('active');
+    document.getElementById('timerLabel').innerText = serialTrab ? `Trabajo: ${serialTrab}` : "";
+  }
+
+  document.getElementById('btnGuardar').disabled = busy;
+  document.getElementById('btnRetirar').disabled = busy;
+  document.getElementById('btnLimpiar').disabled = busy;
+  document.getElementById('btnCancel').disabled = (!busy || confirmed);
+}
+
+document.getElementById('btnGuardar').addEventListener('click', () => {
+  const serial = document.getElementById('serialInput').value.trim();
+  if (!serial) { addLog("Ingresa un número de serie."); return; }
+  enviarComando("guardar:" + serial);
+});
+
+document.getElementById('btnRetirar').addEventListener('click', () => {
+  const serial = document.getElementById('serialInput').value.trim();
+  if (!serial) { addLog("Ingresa un número de serie."); return; }
+  enviarComando("retirar:" + serial);
+});
+
+document.getElementById('btnCancel').addEventListener('click', () => {
+  addLog("Solicitando cancelación segura (rollback)...");
+  enviarComando("cancelar");
+});
+
+document.getElementById('btnLimpiar').addEventListener('click', () => {
+  if (confirm("¿Vaciar toda la EEPROM?")) enviarComando("limpiar");
+});
+
+dibujarMatriz();
+</script>
 </body>
 </html>
