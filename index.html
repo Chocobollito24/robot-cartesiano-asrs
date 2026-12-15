@@ -156,7 +156,7 @@ document.getElementById('weightInput').addEventListener('change', () => {
 document.getElementById('btnGoWifi').addEventListener('click', async () => {
   selectStatus.innerText = "Verificando Wi-Fi AP...";
   try {
-    const resp = await fetch(`${WIFI_URL}/?cmd=status`);
+    const resp = await fetch(`${WIFI_URL}/?cmd=status&_t=` + Date.now(), { cache: 'no-store' });
     const txt = await resp.text();
     if (txt.startsWith("STATUS|")) {
       connectionType = 'wifi';
@@ -217,7 +217,8 @@ async function enviarComando(cmd) {
       const enc = new TextEncoder();
       await rxChar.writeValue(enc.encode(cmd));
     } catch (e) {}
-  } else if (connectionType === 'wifi') {
+
+    } else if (connectionType === 'wifi') {
     try {
       let url = `${WIFI_URL}/?cmd=`;
       if (cmd === "status") url += "status";
@@ -226,7 +227,11 @@ async function enviarComando(cmd) {
       else if (cmd.startsWith("peso:")) url += "peso&valor=" + cmd.split(":")[1];
       else if (cmd.startsWith("guardar:")) url += "guardar&serial=" + encodeURIComponent(cmd.split(":")[1]);
       else if (cmd.startsWith("retirar:")) url += "retirar&serial=" + encodeURIComponent(cmd.split(":")[1]);
-      const resp = await fetch(url);
+      
+      // ✅ Agregar timestamp para evitar caché en navegadores
+      url += "&_t=" + Date.now();
+      
+      const resp = await fetch(url, { cache: 'no-store' });
       const txt = await resp.text();
       procesarStatus(txt);
     } catch (e) {}
